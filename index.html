@@ -49,6 +49,15 @@ a{color:var(--ac)}
 .pk{display:flex;flex-wrap:wrap;gap:6px;max-height:230px;overflow:auto;margin-top:8px}
 .pk .sm{padding:8px 12px;font-size:14px}
 .pk [hidden]{display:none}
+.ttl{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ver-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.02em;background:linear-gradient(135deg,#ffe5e8,#ffd1d6);color:#b80018;border:1px solid #f5b2ba}
+.ver-tag.upd{background:linear-gradient(135deg,#d6001c,#ff4d5f);color:#fff;border-color:transparent}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .ver-tag{background:rgba(255,77,95,.16);color:#ff8a96;border-color:rgba(255,77,95,.35)}
+  :root:not([data-theme="light"]) .ver-tag.upd{background:linear-gradient(135deg,#ff4d5f,#ff7b88);color:#171716;border-color:transparent}
+}
+:root[data-theme="dark"] .ver-tag{background:rgba(255,77,95,.16);color:#ff8a96;border-color:rgba(255,77,95,.35)}
+:root[data-theme="dark"] .ver-tag.upd{background:linear-gradient(135deg,#ff4d5f,#ff7b88);color:#171716;border-color:transparent}
 </style>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -57,7 +66,17 @@ a{color:var(--ac)}
 </head>
 <body>
 <main>
-<div class="hd"><h1>야쿠르트 판매 기록</h1><span><button class="sm" id="tb" onclick="toggleTheme()">블랙</button> <button class="sm" onclick="backup()">저장</button> <button class="sm" onclick="document.getElementById('f').click()">불러오기</button></span></div>
+<div class="hd">
+  <div class="ttl">
+    <h1>야쿠르트 판매 기록</h1>
+    <span class="ver-tag" id="verTag"></span>
+  </div>
+  <span>
+    <button class="sm" id="tb" onclick="toggleTheme()">블랙</button>
+    <button class="sm" onclick="backup()">저장</button>
+    <button class="sm" onclick="document.getElementById('f').click()">불러오기</button>
+  </span>
+</div>
 <input type="file" id="f" accept=".json,application/json" hidden onchange="restore(this)">
 <nav id="nav"></nav>
 <div id="v"></div>
@@ -275,6 +294,20 @@ v.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.close
 })();
 
 render();
+var APP_VER = '26-12-11-001'; // 수정할 때마다 이 값 변경 형식:yy-mm-dd-000
+var VER_KEY = 'yk-app-ver';
+
+(function initVersion(){
+  var prev = null;
+  try{ prev = localStorage.getItem(VER_KEY); }catch(e){}
+  var isNew = !!(prev && prev !== APP_VER);
+  try{ localStorage.setItem(VER_KEY, APP_VER); }catch(e){}
+
+  var tag = document.getElementById('verTag');
+  if(!tag) return;
+  tag.textContent = isNew ? ('NEW · v' + APP_VER) : ('v' + APP_VER);
+  if(isNew) tag.classList.add('upd');
+})();
 </script>
 </body>
 </html>
