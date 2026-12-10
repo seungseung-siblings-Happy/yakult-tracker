@@ -44,6 +44,9 @@ a{color:var(--ac)}
 .gh{cursor:pointer;padding:8px 2px;user-select:none}
 .bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .bar .sm{padding:7px 10px;font-size:14px}
+.pk{display:flex;flex-wrap:wrap;gap:6px;max-height:230px;overflow:auto;margin-top:8px}
+.pk .sm{padding:8px 12px;font-size:14px}
+.pk [hidden]{display:none}
 </style>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -73,6 +76,15 @@ function dayTotal(date){var s=D.sales[date]||{},t=0,q=0;D.products.forEach(funct
 function chg(id,d){var s=D.sales[cur]=D.sales[cur]||{};s[id]=Math.max(0,(s[id]||0)+d);save();render()}
 function shift(n){var d=new Date(cur+'T00:00:00');d.setDate(d.getDate()+n);cur=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');render()}
 function shiftM(n){var p=mon.split('-'),d=new Date(+p[0],+p[1]-1+n,1);mon=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render()}
+var WKS=['sun','mon','tue','wed','thu','fri','sat'];
+function matchP(n){var e=D.products.filter(function(p){return p.name===n});if(e.length)return e[0];var c=D.products.filter(function(p){return p.name.indexOf(n)>=0||n.indexOf(p.name)>=0});return c.length===1?c[0]:null}
+var sMode='month',sFrom='',sTo='';
+function p2(n){return String(n).padStart(2,'0')}
+function fmtD(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function rng(){if(sMode==='month'){var q=mon.split('-'),e=new Date(+q[0],+q[1],0).getDate();return[mon+'-01',mon+'-'+p2(e)]}return[sFrom,sTo]}
+function setWeek(){var e=new Date(),b=new Date();b.setDate(e.getDate()-6);sFrom=fmtD(b);sTo=fmtD(e);sMode='week';render()}
+function setMonthMode(){mon=today().slice(0,7);sMode='month';render()}
+function setRange(w,v){if(!v)return;if(sMode==='month'){var r=rng();sFrom=r[0];sTo=r[1]}if(w==='from')sFrom=v;else sTo=v;if(sFrom>sTo){var t=sFrom;sFrom=sTo;sTo=t}sMode='custom';render()}
 function setTab(t){tab=t;render()}
 function upd(id,f,v){var p=D.products.filter(function(x){return x.id==id})[0];p[f]=f=='price'?(parseInt(v)||0):v;save()}
 function addP(){D.products.push({id:D.next++,name:'새 품목',price:0});save();render()}
@@ -80,9 +92,9 @@ function delP(id){if(!confirm2(id))return;D.products=D.products.filter(function(
 var pend=null;
 function confirm2(id){if(pend===id){pend=null;return true}pend=id;render();return false}
 function render(){
-if(cur!==lastCur){var w=new Date(cur+'T00:00:00').getDay();if(w==1)dd='mon';else if(w==4)dd='thu';lastCur=cur}
+if(cur!==lastCur){var w=new Date(cur+'T00:00:00').getDay();dd=['sun','mon','tue','wed','thu','fri','sat'][w];lastCur=cur}
 var nav=document.getElementById('nav');
-nav.innerHTML=[['day','일별'],['del','배달'],['mon','월별'],['set','품목설정']].map(function(a){return '<button class="'+(tab==a[0]?'on':'')+'" onclick="setTab(\''+a[0]+'\')">'+a[1]+'</button>'}).join('');
+nav.innerHTML=[['day','일별'],['del','배달'],['stat','통계'],['set','품목설정']].map(function(a){return '<button class="'+(tab==a[0]?'on':'')+'" onclick="setTab(\''+a[0]+'\')">'+a[1]+'</button>'}).join('');
 var h='';
 if(tab=='day'){
 var s=D.sales[cur]||{},t=dayTotal(cur);
@@ -91,21 +103,33 @@ D.products.forEach(function(p){h+='<div class="card row"><div><div class="nm">'+
 h+='<div class="card row"><div><div class="mut">총 '+t.q+'개</div><div class="tot">'+won(t.t)+'</div></div></div>';
 if(D.products.every(function(p){return p.price==0}))h+='<p class="mut">단가가 0원이에요. 품목설정에서 가격을 입력하면 금액이 계산돼요.</p>';
 }else if(tab=='del'){h+=delView()
-}else if(tab=='mon'){
-var days=Object.keys(D.sales).filter(function(d){return d.slice(0,7)==mon}).sort().reverse(),mt=0,mq=0,per={};
-h+='<div class="dt"><button onclick="shiftM(-1)">◀</button><div class="nm" style="flex:1;text-align:center">'+mon.replace('-','년 ')+'월</div><button onclick="shiftM(1)">▶</button></div>';
-var rows='';
-days.forEach(function(d){var x=dayTotal(d);if(!x.q)return;mt+=x.t;mq+=x.q;var s=D.sales[d];D.products.forEach(function(p){per[p.id]=(per[p.id]||0)+(s[p.id]||0)});rows+='<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>'+d.slice(5).replace('-','/')+'</span><span class="mut">'+x.q+'개</span><b>'+won(x.t)+'</b></div>'});
-h+='<div class="card"><div class="mut">이번 달 합계 · '+mq+'개</div><div class="tot">'+won(mt)+'</div></div>';
-h+='<div class="card"><div class="nm" style="margin-bottom:6px">품목별 수량</div>'+D.products.map(function(p){return '<div class="row"><span>'+esc(p.name)+'</span><b>'+(per[p.id]||0)+'개</b></div>'}).join('')+'</div>';
-h+='<div class="card"><div class="nm" style="margin-bottom:6px">일별 내역</div>'+(rows||'<div class="mut">기록이 없어요.</div>')+'</div>';
+}else if(tab=='stat'){
+var r=rng(),days=Object.keys(D.sales).filter(function(d){return d>=r[0]&&d<=r[1]}).sort().reverse(),mt=0,mq=0,per={},rows='';
+h+='<div class="seg"><button class="'+(sMode=='week'?'on':'')+'" onclick="setWeek()">일주일</button><button class="'+(sMode=='month'?'on':'')+'" onclick="setMonthMode()">월별</button></div>';
+if(sMode=='month')h+='<div class="dt"><button onclick="shiftM(-1)">◀</button><div class="nm" style="flex:1;text-align:center">'+mon.replace('-','년 ')+'월</div><button onclick="shiftM(1)">▶</button></div>';
+h+='<div class="dt"><input type="date" value="'+r[0]+'" onchange="setRange(\'from\',this.value)"><span class="mut">~</span><input type="date" value="'+r[1]+'" onchange="setRange(\'to\',this.value)"></div>';
+days.forEach(function(d){var x=dayTotal(d);if(!x.q)return;mt+=x.t;mq+=x.q;var s=D.sales[d];D.products.forEach(function(p){per[p.id]=(per[p.id]||0)+(s[p.id]||0)});rows+='<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>'+d.slice(5).replace('-','/')+' ('+'일월화수목금토'[new Date(d+'T00:00:00').getDay()]+')</span><span class="mut">'+x.q+'개</span><b>'+won(x.t)+'</b></div>'});
+h+='<div class="card"><div class="mut">기간 합계 · '+mq+'개</div><div class="tot">'+won(mt)+'</div></div>';
+h+='<div class="card"><div class="nm" style="margin-bottom:6px">품목별 판매</div>'+D.products.map(function(p){var q=per[p.id]||0;return '<div class="row"><span>'+esc(p.name)+'</span><b>'+q+'개'+(p.price?' · '+won(q*p.price):'')+'</b></div>'}).join('')+'</div>';
+h+='<div class="card"><div class="nm" style="margin-bottom:6px">일별 내역</div>'+(rows||'<div class="mut">이 기간에 기록이 없어요.</div>')+'</div>';
+var dl=0,dq=0,dt=0,dper={},drows='';
+Object.keys(D.deliv).filter(function(d){return d>=r[0]&&d<=r[1]}).sort().reverse().forEach(function(d){
+var wk=WKS[new Date(d+'T00:00:00').getDay()],m=D.deliv[d],n=0,q=0,t=0;
+Object.keys(m).forEach(function(id){var v=m[id];if(!v)return;var c=D.cust.filter(function(x){return x.id==id})[0],its=(v&&v.i)?v.i:(c?(c[wk]||[]):[]);if(!its.length)return;n++;
+its.forEach(function(x){var qq=+x[1]||0,p=matchP(x[0]),k=p?p.name:x[0];q+=qq;dper[k]=dper[k]||{q:0,t:0};dper[k].q+=qq;if(p){t+=qq*p.price;dper[k].t+=qq*p.price}})});
+if(n){dl+=n;dq+=q;dt+=t;drows+='<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>'+d.slice(5).replace('-','/')+' ('+'일월화수목금토'[new Date(d+'T00:00:00').getDay()]+')</span><span class="mut">'+n+'명 · '+q+'개</span><b>'+won(t)+'</b></div>'}});
+h+='<div class="nm" style="margin:22px 2px 8px">배달 이력 (완료 처리한 배달)</div>';
+h+='<div class="card"><div class="mut">배달 완료 '+dl+'건 · 총 '+dq+'개</div><div class="tot">'+won(dt)+'</div></div>';
+h+='<div class="card"><div class="nm" style="margin-bottom:6px">품목별 배달</div>'+(Object.keys(dper).map(function(k){return '<div class="row"><span>'+esc(k)+'</span><b>'+dper[k].q+'개'+(dper[k].t?' · '+won(dper[k].t):'')+'</b></div>'}).join('')||'<div class="mut">이 기간에 완료한 배달이 없어요.</div>')+'</div>';
+h+='<div class="card"><div class="nm" style="margin-bottom:6px">일별 배달 내역</div>'+(drows||'<div class="mut">이 기간에 완료한 배달이 없어요.</div>')+'</div>';
+h+='<p class="mut">고객 품목 이름이 품목설정 이름과 비슷하면 단가가 자동으로 적용돼요. 단가를 못 찾은 품목은 수량만 계산돼요.</p>';
 }else{
 D.products.forEach(function(p){h+='<div class="card"><input value="'+esc(p.name)+'" onchange="upd('+p.id+',\'name\',this.value)" style="margin-bottom:8px"><div class="row"><input type="number" inputmode="numeric" value="'+p.price+'" onchange="upd('+p.id+',\'price\',this.value)" placeholder="단가"><button class="sm" onclick="delP('+p.id+')">'+(pend===p.id?'한 번 더 누르면 삭제':'삭제')+'</button></div></div>'});
 h+='<button class="sm" style="width:100%;padding:12px" onclick="addP()">+ 품목 추가</button><p class="mut">단가를 바꿔도 이미 기록한 날의 금액은 새 단가로 다시 계산돼요. 데이터는 이 폰의 브라우저에 저장돼요.</p>';
 }
 document.getElementById('v').innerHTML=h}
 var editing=null,pendC=null;
-function tgl(id){var m=D.deliv[cur]=D.deliv[cur]||{};if(m[id])delete m[id];else m[id]=1;save();render()}
+function tgl(id){var m=D.deliv[cur]=D.deliv[cur]||{};if(m[id])delete m[id];else{var c=D.cust.filter(function(x){return x.id===id})[0];m[id]={i:JSON.parse(JSON.stringify((c&&c[dd])||[]))}}save();render()}
 function setDd(x){dd=x;render()}
 function tel(c){return c.tel?' · <a href="tel:'+c.tel.replace(/[^0-9]/g,'')+'">'+esc(c.tel)+'</a>':''}
 function fld(k){k=decodeURIComponent(k);D.ui.fold[k]=!D.ui.fold[k];save();render()}
@@ -116,13 +140,26 @@ function parseAddr(a){var m=/(\d+)\s*동\s*(\d{1,4})\s*호/.exec(a||'');if(!m)re
 function cmpC(m,desc){return function(a,b){var x=parseAddr(a.addr),y=parseAddr(b.addr);if(x.d!==y.d)return x.d-y.d;if(x.l!==y.l)return x.l-y.l;if(x.f!==y.f)return desc?y.f-x.f:x.f-y.f;return x.h-y.h}}
 function it2s(a){return (a||[]).map(function(x){return x[0]+' '+x[1]}).join(', ')}
 function s2it(s){var r=[];String(s||'').split(/[,，]/).forEach(function(t){t=t.trim();if(!t)return;var m=/^(.*\S)\s*(\d+)$/.exec(t);r.push(m?[m[1].trim(),+m[2]]:[t,1])});return r}
-function editC(id){editing=id;pendC=null;render();window.scrollTo(0,0)}
+var DAYS=[['mon','월'],['tue','화'],['wed','수'],['thu','목'],['fri','금'],['sat','토'],['sun','일']],F=null;
+function editC(id){var c=id==='new'?{}:(D.cust.filter(function(x){return x.id===id})[0]||{});
+F={f:{cx:c.cx||'',name:c.name||'',addr:c.addr||'',tel:c.tel||'',note:c.note||'',cxn:c.cxn||''},days:{},cur:dd,q:''};
+var first=null;DAYS.forEach(function(d){var k=d[0];F.days[k]=JSON.parse(JSON.stringify(c[k]||[]));if(!first&&F.days[k].length)first=k});
+if(id!=='new'&&first)F.cur=first;
+editing=id;pendC=null;render();window.scrollTo(0,0)}
 function cancelC(){editing=null;pendC=null;render()}
-function v(id){return document.getElementById(id).value.trim()}
-function saveC(){
-var cx=v('f_cx'),name=v('f_name');
+function syncF(){['cx','name','addr','tel','note','cxn'].forEach(function(k){var e=document.getElementById('f_'+k);if(e)F.f[k]=e.value})}
+function keepPk(fn){var p=document.querySelector('.pk'),t=p?p.scrollTop:0;fn();p=document.querySelector('.pk');if(p)p.scrollTop=t}
+function setCur(k){syncF();F.cur=k;render()}
+function addI(i){syncF();var nm=D.products[i].name,a=F.days[F.cur],it=a.filter(function(x){return x[0]===nm})[0];if(it)it[1]=(+it[1]||0)+1;else a.push([nm,1]);render()}
+function qtyI(j,d){syncF();var a=F.days[F.cur];a[j][1]=Math.max(0,(+a[j][1]||0)+d);F.days[F.cur]=a.filter(function(x){return x[1]>0});render()}
+function copyDay(k){syncF();F.days[F.cur]=JSON.parse(JSON.stringify(F.days[k]));render()}
+function clearDay(){syncF();F.days[F.cur]=[];render()}
+function filt(v){F.q=v;v=v.toLowerCase();document.querySelectorAll('.pk button').forEach(function(b){b.style.display=(!v||b.getAttribute('data-n').indexOf(v)>=0)?'':'none'})}
+function saveC(){syncF();var f=F.f,cx=f.cx.trim(),name=f.name.trim();
 if(!cx||!name){window.alert('단지 이름과 고객 이름은 꼭 필요해요.');return}
-var o={cx:cx,name:name,tel:v('f_tel'),addr:v('f_addr'),mon:s2it(v('f_mon')),thu:s2it(v('f_thu')),note:v('f_note'),cxn:v('f_cxn')};
+if(!DAYS.some(function(d){return F.days[d[0]].length})){window.alert('배달할 요일에 품목을 하나 이상 넣어 주세요.');return}
+var o={cx:cx,name:name,tel:f.tel.trim(),addr:f.addr.trim(),note:f.note.trim(),cxn:f.cxn.trim()};
+DAYS.forEach(function(d){o[d[0]]=JSON.parse(JSON.stringify(F.days[d[0]]))});
 if(editing==='new'){
 if(!o.cxn){var s=D.cust.filter(function(c){return c.cx===cx&&c.cxn})[0];if(s)o.cxn=s.cxn}
 o.id=D.cust.reduce(function(m,c){return Math.max(m,c.id)},0)+1;D.cust.push(o)}
@@ -131,14 +168,26 @@ editing=null;save();render()}
 function delC(){if(pendC!==editing){pendC=editing;render();return}
 D.cust=D.cust.filter(function(c){return c.id!==editing});editing=null;pendC=null;save();render();window.scrollTo(0,0)}
 function formView(){
-var isNew=editing==='new',c=isNew?{cx:'',name:'',tel:'',addr:'',mon:[],thu:[],note:'',cxn:''}:D.cust.filter(function(x){return x.id===editing})[0];
-if(!c){editing=null;return delView()}
-function f(id,label,val,ph,extra){return '<div class="mut" style="margin:10px 0 3px">'+label+'</div><input id="'+id+'" value="'+esc(val||'')+'" placeholder="'+(ph||'')+'" '+(extra||'')+'>'}
+if(!F){editing=null;return delView()}
+var isNew=editing==='new',f=F.f,cu=F.cur,a=F.days[cu],lbl=DAYS.filter(function(d){return d[0]===cu})[0][1];
+function inp(id,label,val,ph,extra){return '<div class="mut" style="margin:10px 0 3px">'+label+'</div><input id="'+id+'" value="'+esc(val||'')+'" placeholder="'+(ph||'')+'" '+(extra||'')+'>'}
 var cxs=[];D.cust.forEach(function(x){if(x.cx&&cxs.indexOf(x.cx)<0)cxs.push(x.cx)});
 var h='<div class="card"><div class="nm">'+(isNew?'고객 추가':'고객 수정')+'</div>';
-h+=f('f_cx','단지(아파트)',c.cx,'예: 그랑드 비체','list="cxl"')+'<datalist id="cxl">'+cxs.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>';
-h+=f('f_name','이름',c.name)+f('f_addr','주소(동·호)',c.addr,'예: 501동 804호')+f('f_tel','전화번호',c.tel,'010-0000-0000','inputmode="tel"');
-h+=f('f_mon','월요일 품목',it2s(c.mon),'예: 윌 6, 야쿠르트 3')+f('f_thu','목요일 품목',it2s(c.thu),'예: 윌 4')+f('f_note','메모',c.note)+f('f_cxn','출입방법(공동현관 등)',c.cxn,'비우면 같은 단지 값 사용');
+h+=inp('f_cx','단지(아파트)',f.cx,'예: 그랑드 비체','list="cxl"')+'<datalist id="cxl">'+cxs.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>';
+h+=inp('f_name','이름',f.name)+inp('f_addr','주소(동·호)',f.addr,'예: 501동 804호')+inp('f_tel','전화번호',f.tel,'010-0000-0000','inputmode="tel"');
+h+='<div class="mut" style="margin:14px 0 4px">요일을 눌러서 요일별 품목을 정해요 (괄호 숫자는 그 요일 품목 수)</div><div class="seg">'+DAYS.map(function(d){var n=F.days[d[0]].length;return '<button class="'+(cu===d[0]?'on':'')+'" style="'+(n?'font-weight:800;font-size:16px':(cu===d[0]?'':'opacity:.4'))+'" onclick="setCur(\''+d[0]+'\')">'+d[1]+(n?'('+n+')':'')+'</button>'}).join('')+'</div>';
+h+='<div class="nm" style="margin:12px 0 2px">'+lbl+'요일 품목</div>';
+a.forEach(function(x,j){h+='<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>'+esc(x[0])+'</span><div class="ctr"><button onclick="qtyI('+j+',-1)">−</button><span>'+x[1]+'</span><button class="p" onclick="qtyI('+j+',1)">+</button></div></div>'});
+if(!a.length)h+='<div class="mut" style="padding:6px 0">아래 품목을 눌러 추가해요. 비워두면 이 요일엔 배달하지 않아요.</div>';
+var oth=DAYS.filter(function(d){return d[0]!==cu&&F.days[d[0]].length});
+if(oth.length||a.length)h+='<div class="bar">'+oth.map(function(d){return '<button class="sm" onclick="copyDay(\''+d[0]+'\')">'+d[1]+' 품목 복사</button>'}).join('')+(a.length?'<button class="sm" onclick="clearDay()">이 요일 비우기</button>':'')+'</div>';
+h+='<input id="f_q" placeholder="품목 검색" value="'+esc(F.q)+'" oninput="filt(this.value)" style="margin-top:12px"><div class="pk">';
+var q=F.q.toLowerCase();
+D.products.forEach(function(p,i){var it=a.filter(function(x){return x[0]===p.name})[0],on=it?' style="background:var(--ac);color:var(--acx);border-color:var(--ac)"':'';
+h+='<button class="sm" data-n="'+esc(p.name.toLowerCase())+'"'+on+(q&&p.name.toLowerCase().indexOf(q)<0?' hidden':'')+' onclick="keepPk(function(){addI('+i+')})">'+esc(p.name)+(it?' ×'+it[1]:'')+'</button>'});
+h+='</div>';
+if(!D.products.length)h+='<p class="mut">품목설정 탭에서 먼저 품목을 추가해 주세요.</p>';
+h+=inp('f_note','메모',f.note)+inp('f_cxn','출입방법(공동현관 등)',f.cxn,'비우면 같은 단지 값 사용');
 h+='<div class="bar" style="margin-top:14px"><button class="sm" style="flex:1;padding:12px;background:var(--ac);color:var(--acx);border-color:var(--ac)" onclick="saveC()">저장</button><button class="sm" style="flex:1;padding:12px" onclick="cancelC()">취소</button></div>';
 if(!isNew)h+='<button class="sm" style="width:100%;padding:12px;margin-top:8px" onclick="delC()">'+(pendC===editing?'한 번 더 누르면 삭제':'이 고객 삭제')+'</button>';
 return h+'</div>'}
@@ -147,7 +196,7 @@ if(editing!==null)return formView();
 var m=D.deliv[cur]||{},ui=D.ui,list=D.cust.filter(function(c){return (c[dd]||[]).length}),n=0,tot={};
 list.forEach(function(c){if(m[c.id])n++;c[dd].forEach(function(x){if(typeof x[1]==='number')tot[x[0]]=(tot[x[0]]||0)+x[1]})});
 var h='<div class="dt"><button onclick="shift(-1)">◀</button><input type="date" value="'+cur+'" onchange="cur=this.value||cur;render()"><button onclick="shift(1)">▶</button></div>';
-h+='<div class="seg"><button class="'+(dd=='mon'?'on':'')+'" onclick="setDd(\'mon\')">월요일 명단</button><button class="'+(dd=='thu'?'on':'')+'" onclick="setDd(\'thu\')">목요일 명단</button></div>';
+h+='<div class="seg">'+[['mon','월'],['tue','화'],['wed','수'],['thu','목'],['fri','금'],['sat','토'],['sun','일']].map(function(a){var n=D.cust.filter(function(c){return (c[a[0]]||[]).length}).length;return '<button class="'+(dd==a[0]?'on':'')+'" style="'+(n?'font-weight:800':(dd==a[0]?'':'opacity:.35'))+'" onclick="setDd(\''+a[0]+'\')">'+a[1]+(n?'<small style="display:block;font-size:11px;font-weight:600">'+n+'명</small>':'')+'</button>'}).join('')+'</div>';
 var sum=0;Object.keys(tot).forEach(function(k){sum+=tot[k]});
 var order=[],grp={};list.forEach(function(c){var k=c.cx||'기타';if(!grp[k]){grp[k]=[];order.push(k)}grp[k].push(c)});
 var allFold=order.length>0&&order.every(function(k){return ui.fold[k]});
