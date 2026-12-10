@@ -28,6 +28,8 @@ nav button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 input{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--tx);width:100%}
 .dt{display:flex;gap:6px;align-items:center;margin-bottom:10px}
 .dt button{padding:9px 13px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:8px}
+.mv{display:flex;gap:6px;margin-bottom:8px}.mv input{flex:1;margin:0}.mv button{width:44px;border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:8px;font-size:16px}.mv button:disabled{opacity:.3}
+.pc{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.pc.drag{border-color:var(--ac);box-shadow:0 6px 18px rgba(0,0,0,.28);transform:scale(1.02);position:relative;z-index:5}
 .sm{padding:8px 12px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:8px}
 .mut{color:var(--mut);font-size:13px}
 .chk{min-width:76px;height:44px;border-radius:10px;border:1px solid var(--ac);background:var(--bg);color:var(--ac);font-size:15px;font-weight:700}
@@ -87,7 +89,8 @@ function setMonthMode(){mon=today().slice(0,7);sMode='month';render()}
 function setRange(w,v){if(!v)return;if(sMode==='month'){var r=rng();sFrom=r[0];sTo=r[1]}if(w==='from')sFrom=v;else sTo=v;if(sFrom>sTo){var t=sFrom;sFrom=sTo;sTo=t}sMode='custom';render()}
 function setTab(t){tab=t;render()}
 function upd(id,f,v){var p=D.products.filter(function(x){return x.id==id})[0];p[f]=f=='price'?(parseInt(v)||0):v;save()}
-function addP(){D.products.push({id:D.next++,name:'새 품목',price:0});save();render()}
+function mvP(id,d){var a=D.products,i=a.findIndex(function(x){return x.id==id}),j=i+d;if(i<0||j<0||j>=a.length)return;var t=a[i];a[i]=a[j];a[j]=t;save();render()}
+function addP(){D.products.unshift({id:D.next++,name:'새 품목',price:0});save();render();window.scrollTo(0,0);setTimeout(function(){var e=document.querySelector('.mv input');if(e){e.focus();e.select()}},50)}
 function delP(id){if(!confirm2(id))return;D.products=D.products.filter(function(x){return x.id!=id});save();render()}
 var pend=null;
 function confirm2(id){if(pend===id){pend=null;return true}pend=id;render();return false}
@@ -99,8 +102,9 @@ var h='';
 if(tab=='day'){
 var s=D.sales[cur]||{},t=dayTotal(cur);
 h+='<div class="dt"><button onclick="shift(-1)">◀</button><input type="date" value="'+cur+'" onchange="cur=this.value||cur;render()"><button onclick="shift(1)">▶</button></div>';
-D.products.forEach(function(p){h+='<div class="card row"><div><div class="nm">'+esc(p.name)+'</div><div class="pr">'+won(p.price)+'</div></div><div class="ctr"><button onclick="chg('+p.id+',-1)">−</button><span>'+(s[p.id]||0)+'</span><button class="p" onclick="chg('+p.id+',1)">+</button></div></div>'});
+D.products.forEach(function(p){h+='<div class="card row pc" data-pid="'+p.id+'"><div><div class="nm">'+esc(p.name)+'</div><div class="pr">'+won(p.price)+'</div></div><div class="ctr"><button onclick="chg('+p.id+',-1)">−</button><span>'+(s[p.id]||0)+'</span><button class="p" onclick="chg('+p.id+',1)">+</button></div></div>'});
 h+='<div class="card row"><div><div class="mut">총 '+t.q+'개</div><div class="tot">'+won(t.t)+'</div></div></div>';
+h+='<p class="mut" style="margin:0 0 8px">품목 카드를 길게 누른 채 위아래로 끌면 순서가 바뀌어요.</p>';
 if(D.products.every(function(p){return p.price==0}))h+='<p class="mut">단가가 0원이에요. 품목설정에서 가격을 입력하면 금액이 계산돼요.</p>';
 }else if(tab=='del'){h+=delView()
 }else if(tab=='stat'){
@@ -124,8 +128,9 @@ h+='<div class="card"><div class="nm" style="margin-bottom:6px">품목별 배달
 h+='<div class="card"><div class="nm" style="margin-bottom:6px">일별 배달 내역</div>'+(drows||'<div class="mut">이 기간에 완료한 배달이 없어요.</div>')+'</div>';
 h+='<p class="mut">고객 품목 이름이 품목설정 이름과 비슷하면 단가가 자동으로 적용돼요. 단가를 못 찾은 품목은 수량만 계산돼요.</p>';
 }else{
-D.products.forEach(function(p){h+='<div class="card"><input value="'+esc(p.name)+'" onchange="upd('+p.id+',\'name\',this.value)" style="margin-bottom:8px"><div class="row"><input type="number" inputmode="numeric" value="'+p.price+'" onchange="upd('+p.id+',\'price\',this.value)" placeholder="단가"><button class="sm" onclick="delP('+p.id+')">'+(pend===p.id?'한 번 더 누르면 삭제':'삭제')+'</button></div></div>'});
-h+='<button class="sm" style="width:100%;padding:12px" onclick="addP()">+ 품목 추가</button><p class="mut">단가를 바꿔도 이미 기록한 날의 금액은 새 단가로 다시 계산돼요. 데이터는 이 폰의 브라우저에 저장돼요.</p>';
+h+='<button class="sm" style="width:100%;padding:12px;margin-bottom:10px" onclick="addP()">+ 품목 추가</button>';
+D.products.forEach(function(p,i){h+='<div class="card"><div class="mv"><input value="'+esc(p.name)+'" onchange="upd('+p.id+',\'name\',this.value)"><button onclick="mvP('+p.id+',-1)"'+(i==0?' disabled':'')+'>▲</button><button onclick="mvP('+p.id+',1)"'+(i==D.products.length-1?' disabled':'')+'>▼</button></div><div class="row"><input type="number" inputmode="numeric" value="'+p.price+'" onchange="upd('+p.id+',\'price\',this.value)" placeholder="단가"><button class="sm" onclick="delP('+p.id+')">'+(pend===p.id?'한 번 더 누르면 삭제':'삭제')+'</button></div></div>'});
+h+='<p class="mut">단가를 바꿔도 이미 기록한 날의 금액은 새 단가로 다시 계산돼요. 데이터는 이 폰의 브라우저에 저장돼요.</p>';
 }
 document.getElementById('v').innerHTML=h}
 var editing=null,pendC=null;
@@ -238,6 +243,35 @@ function toggleTheme(){var t=isDark()?'light':'dark';applyTheme(t);
 try{localStorage.setItem('yk-theme',t)}catch(e){}}
 var savedTheme=null;try{savedTheme=localStorage.getItem('yk-theme')}catch(e){}
 applyTheme(savedTheme);
+(function(){
+var v=document.getElementById('v'),tm=null,drag=null,sy=0,lastY=0,scr=null;
+function pt(e){var t=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e;return t.clientY}
+function start(e){
+if(tab!=='day'||!e.target.closest)return;
+var c=e.target.closest('.pc');if(!c||e.target.closest('button'))return;
+sy=lastY=pt(e);clearTimeout(tm);
+tm=setTimeout(function(){tm=null;drag=c;c.classList.add('drag');try{if(navigator.vibrate)navigator.vibrate(30)}catch(x){}scr=setInterval(auto,16)},450)}
+function auto(){if(!drag)return;var H=window.innerHeight,s=0;if(lastY<80)s=-(80-lastY)/6;else if(lastY>H-80)s=(lastY-(H-80))/6;if(s){window.scrollBy(0,s);reorder(lastY)}}
+function reorder(y){var cs=[].slice.call(v.querySelectorAll('.pc'));
+for(var i=0;i<cs.length;i++){var c=cs[i];if(c===drag)continue;var r=c.getBoundingClientRect();
+if(y>r.top&&y<r.bottom){if(y<r.top+r.height/2)c.parentNode.insertBefore(drag,c);else c.parentNode.insertBefore(drag,c.nextSibling);break}}}
+function move(e){var y=pt(e);lastY=y;
+if(!drag){if(Math.abs(y-sy)>10){clearTimeout(tm);tm=null}return}
+if(e.cancelable)e.preventDefault();reorder(y)}
+function end(){clearTimeout(tm);tm=null;clearInterval(scr);if(!drag)return;
+var ids=[].slice.call(v.querySelectorAll('.pc')).map(function(c){return +c.getAttribute('data-pid')});
+drag=null;var map={};D.products.forEach(function(p){map[p.id]=p});
+var np=ids.map(function(i){return map[i]}).filter(Boolean);
+if(np.length===D.products.length){D.products=np;save()}render()}
+v.addEventListener('touchstart',start,{passive:true});
+v.addEventListener('touchmove',move,{passive:false});
+v.addEventListener('touchend',end);v.addEventListener('touchcancel',end);
+v.addEventListener('mousedown',start);
+document.addEventListener('mousemove',function(e){if(drag||tm)move(e)});
+document.addEventListener('mouseup',end);
+v.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('.pc'))e.preventDefault()});
+})();
+
 render();
 </script>
 </body>
