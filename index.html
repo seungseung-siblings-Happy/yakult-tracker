@@ -114,7 +114,7 @@ if(sMode=='month')h+='<div class="dt"><button onclick="shiftM(-1)">◀</button><
 h+='<div class="dt"><input type="date" value="'+r[0]+'" onchange="setRange(\'from\',this.value)"><span class="mut">~</span><input type="date" value="'+r[1]+'" onchange="setRange(\'to\',this.value)"></div>';
 days.forEach(function(d){var x=dayTotal(d);if(!x.q)return;mt+=x.t;mq+=x.q;var s=D.sales[d];D.products.forEach(function(p){per[p.id]=(per[p.id]||0)+(s[p.id]||0)});rows+='<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>'+d.slice(5).replace('-','/')+' ('+'일월화수목금토'[new Date(d+'T00:00:00').getDay()]+')</span><span class="mut">'+x.q+'개</span><b>'+won(x.t)+'</b></div>'});
 h+='<div class="card"><div class="mut">기간 합계 · '+mq+'개</div><div class="tot">'+won(mt)+'</div></div>';
-h+='<div class="card"><div class="nm" style="margin-bottom:6px">품목별 판매</div>'+D.products.map(function(p){var q=per[p.id]||0;return '<div class="row"><span>'+esc(p.name)+'</span><b>'+q+'개'+(p.price?' · '+won(q*p.price):'')+'</b></div>'}).join('')+'</div>';
+h+='<div class="card"><div class="nm" style="cursor:pointer" onclick="toggleProd()">'+(D.ui.prodFold?'▸':'▾')+' 품목별 판매</div>'+(D.ui.prodFold?'':'<div style="margin-top:6px">'+D.products.map(function(p){var q=per[p.id]||0;return '<div class="row"><span>'+esc(p.name)+'</span><b>'+q+'개'+(p.price?' · '+won(q*p.price):'')+'</b></div>'}).join('')+'</div>')+'</div>';
 h+='<div class="card"><div class="nm" style="margin-bottom:6px">일별 내역</div>'+(rows||'<div class="mut">이 기간에 기록이 없어요.</div>')+'</div>';
 var dl=0,dq=0,dt=0,dper={},drows='';
 Object.keys(D.deliv).filter(function(d){return d>=r[0]&&d<=r[1]}).sort().reverse().forEach(function(d){
@@ -124,7 +124,7 @@ its.forEach(function(x){var qq=+x[1]||0,p=matchP(x[0]),k=p?p.name:x[0];q+=qq;dpe
 if(n){dl+=n;dq+=q;dt+=t;drows+='<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>'+d.slice(5).replace('-','/')+' ('+'일월화수목금토'[new Date(d+'T00:00:00').getDay()]+')</span><span class="mut">'+n+'명 · '+q+'개</span><b>'+won(t)+'</b></div>'}});
 h+='<div class="nm" style="margin:22px 2px 8px">배달 이력 (완료 처리한 배달)</div>';
 h+='<div class="card"><div class="mut">배달 완료 '+dl+'건 · 총 '+dq+'개</div><div class="tot">'+won(dt)+'</div></div>';
-h+='<div class="card"><div class="nm" style="margin-bottom:6px">품목별 배달</div>'+(Object.keys(dper).map(function(k){return '<div class="row"><span>'+esc(k)+'</span><b>'+dper[k].q+'개'+(dper[k].t?' · '+won(dper[k].t):'')+'</b></div>'}).join('')||'<div class="mut">이 기간에 완료한 배달이 없어요.</div>')+'</div>';
+h+='<div class="card"><div class="nm" style="cursor:pointer" onclick="toggleDprod()">'+(D.ui.dprodFold?'▸':'▾')+' 품목별 배달</div>'+(D.ui.dprodFold?'':'<div style="margin-top:6px">'+(Object.keys(dper).map(function(k){return '<div class="row"><span>'+esc(k)+'</span><b>'+dper[k].q+'개'+(dper[k].t?' · '+won(dper[k].t):'')+'</b></div>'}).join('')||'<div class="mut">이 기간에 완료한 배달이 없어요.</div>')+'</div>')+'</div>';
 h+='<div class="card"><div class="nm" style="margin-bottom:6px">일별 배달 내역</div>'+(drows||'<div class="mut">이 기간에 완료한 배달이 없어요.</div>')+'</div>';
 h+='<p class="mut">고객 품목 이름이 품목설정 이름과 비슷하면 단가가 자동으로 적용돼요. 단가를 못 찾은 품목은 수량만 계산돼요.</p>';
 }else{
@@ -139,6 +139,8 @@ function setDd(x){dd=x;render()}
 function tel(c){return c.tel?' · <a href="tel:'+c.tel.replace(/[^0-9]/g,'')+'">'+esc(c.tel)+'</a>':''}
 function fld(k){k=decodeURIComponent(k);D.ui.fold[k]=!D.ui.fold[k];save();render()}
 function foldAll(v){D.cust.forEach(function(c){D.ui.fold[c.cx||'기타']=v});save();render()}
+function toggleDprod(){D.ui.dprodFold=!D.ui.dprodFold;save();render()}
+function toggleProd(){D.ui.prodFold=!D.ui.prodFold;save();render()}
 function toggleSum(){D.ui.sumFold=!D.ui.sumFold;save();render()}
 function toggleDesc(){D.ui.desc=!D.ui.desc;save();render()}
 function parseAddr(a){var m=/(\d+)\s*동\s*(\d{1,4})\s*호/.exec(a||'');if(!m)return{d:9999,l:9999,f:9999,h:9999};var n=+m[2],ho=n%100;return{d:+m[1],l:Math.ceil(ho/2),f:Math.floor(n/100),h:ho}}
