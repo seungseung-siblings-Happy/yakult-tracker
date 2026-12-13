@@ -248,7 +248,7 @@ h+='<div class="seg">'+[['mon','월'],['tue','화'],['wed','수'],['thu','목'],
 var sum=0;Object.keys(tot).forEach(function(k){sum+=tot[k]});
 var order=[],grp={};list.forEach(function(c){var k=c.cx||'기타';if(!grp[k]){grp[k]=[];order.push(k)}grp[k].push(c)});
 var allFold=order.length>0&&order.every(function(k){return ui.fold[k]});
-h+='<div class="card"><div class="row"><div class="nm" style="cursor:pointer;flex:1" onclick="toggleSum()">'+(ui.sumFold?'▸':'▾')+' 완료 '+n+' / '+list.length+'명</div><button class="sm" onclick="editC(\'new\')">+ 고객 추가</button></div>'+(ui.sumFold?'':'<div class="mut" style="margin:6px 0 4px">싣을 물량 · 총 '+sum+'개</div>'+Object.keys(tot).map(function(k){return '<span class="chip">'+esc(k)+' '+tot[k]+'</span>'}).join('')+'<div class="bar"><button class="sm" onclick="hideDone=!hideDone;render()">'+(hideDone?'전체 보기':'미완료만')+'</button><button class="sm" onclick="foldAll('+(!allFold)+')">'+(allFold?'모두 펴기':'모두 접기')+'</button><button class="sm" onclick="toggleDesc()">층 '+(ui.desc?'높은층부터 ↓':'낮은층부터 ↑')+'</button></div>')+'</div>';
+h+='<div class="card"><div class="row"><div class="nm" style="cursor:pointer;flex:1" onclick="toggleSum()">'+(ui.sumFold?'▸':'▾')+' 완료 '+n+' / '+list.length+'명</div><button class="sm" onclick="editC(\'new\')">+ 고객 추가</button></div>'+(ui.sumFold?'':'<div class="mut" style="margin:6px 0 4px">싣을 물량 · 총 '+sum+'개</div>'+Object.keys(tot).map(function(k){return '<span class="chip">'+esc(k)+' '+tot[k]+'</span>'}).join(''))+'<div class="bar"><button class="sm" onclick="hideDone=!hideDone;render()">'+(hideDone?'전체 보기':'미완료만')+'</button><button class="sm" onclick="foldAll('+(!allFold)+')">'+(allFold?'모두 펴기':'모두 접기')+'</button><button class="sm" onclick="toggleDesc()">층 '+(ui.desc?'높은층부터 ↓':'낮은층부터 ↑')+'</button></div></div>';
 order.forEach(function(k){
 var g=grp[k].slice().sort(cmpC(m,ui.desc)),gd=g.filter(function(x){return m[x.id]}).length;
 if(hideDone&&gd===g.length)return;
@@ -318,7 +318,7 @@ v.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.close
 })();
 
 render();
-var APP_VER = '261213-002'; // 수정할 때마다 이 값 변경 형식:yy-mm-dd-000
+var APP_VER = '261213-003'; // 수정할 때마다 이 값 변경 형식:yy-mm-dd-000
 var VER_KEY = 'yk-app-ver';
 
 (function initVersion(){
